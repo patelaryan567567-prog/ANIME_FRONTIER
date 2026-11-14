@@ -8,9 +8,9 @@
     <meta property="og:title" content="AnimeFrontier | Elite Anime Discovery Portal">
     <meta property="og:description" content="Elite anime discovery portal with live catalog search, episode guides, trailers, watchlist, and Frontier's AI Gemini chatbot.">
 
-    <link rel="apple-touch-icon" sizes="180x180" href="/android-chrome-512x512.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/src/assets/images/animefrontier_logo_1794666684740.jpg">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png">
+    <link rel="icon" type="image/jpeg" href="/src/assets/images/animefrontier_logo_1794666684740.jpg">
     <meta name="msapplication-TileColor" content="#ff4b2b">
     <meta name="theme-color" content="#09090b">
 
@@ -65,10 +65,11 @@
             <div class="intro-crest-wrap relative mb-7 flex items-center justify-center">
                 <span class="intro-shockwave intro-shockwave-1" aria-hidden="true"></span>
                 <span class="intro-shockwave intro-shockwave-2" aria-hidden="true"></span>
-                <div class="intro-crest w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-[#ff5e3a] via-brand to-[#c8280e] shadow-2xl flex items-center justify-center border border-white/20">
-                    <svg class="w-9 h-9 sm:w-11 sm:h-11 text-white translate-x-0.5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                        <path d="M9 6.5L25.5 16L9 25.5V6.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-                    </svg>
+                <div class="intro-crest w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-[#09090b] shadow-2xl flex items-center justify-center border border-brand/40 overflow-hidden">
+                    <img src="/src/assets/images/animefrontier_logo_1794666684740.jpg"
+                         alt="AnimeFrontier emblem"
+                         referrerpolicy="no-referrer"
+                         class="w-full h-full object-cover scale-110">
                 </div>
             </div>
 
@@ -91,11 +92,14 @@
     <header class="fixed top-0 inset-x-0 z-40 glass-nav">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 md:h-[72px] flex items-center justify-between gap-4 md:gap-8">
             <!-- Zone 1: Brand Wordmark -->
-            <a href="#" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;" class="font-display text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-2.5 text-zinc-900 dark:text-white">
-                <span class="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center text-xs shrink-0">
-                    <i class="fas fa-play ml-0.5"></i>
+            <a href="#" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;" class="group font-display text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-2.5 text-zinc-900 dark:text-white">
+                <span class="brand-logo-frame w-9 h-9 rounded-xl bg-[#09090b] flex items-center justify-center shrink-0 overflow-hidden border border-brand/35 group-hover:border-brand transition-all duration-300">
+                    <img src="/src/assets/images/animefrontier_logo_1794666684740.jpg"
+                         alt="AnimeFrontier logo"
+                         referrerpolicy="no-referrer"
+                         class="w-full h-full object-cover scale-110 group-hover:scale-120 transition-transform duration-300">
                 </span>
-                <span>ANIME<span class="text-brand">FRONTIER</span></span>
+                <span class="leading-none">ANIME<span class="bg-gradient-to-r from-[#ff4b2b] to-[#f59e0b] bg-clip-text text-transparent">FRONTIER</span></span>
             </a>
 
             <!-- Zone 2: Single-line Navigation Links -->
@@ -328,10 +332,18 @@
     <footer class="border-t border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-zincDark">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12 flex flex-col md:flex-row items-center justify-between gap-6">
             <div class="text-center md:text-left">
-                <p class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
-                    ANIME<span class="text-brand">FRONTIER</span>
-                </p>
-                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">© 2026 AnimeFrontier. All rights reserved.</p>
+                <div class="inline-flex items-center gap-2.5 justify-center md:justify-start">
+                    <span class="brand-logo-frame w-9 h-9 rounded-xl bg-[#09090b] flex items-center justify-center shrink-0 overflow-hidden border border-brand/35">
+                        <img src="/src/assets/images/animefrontier_logo_1794666684740.jpg"
+                             alt="AnimeFrontier logo"
+                             referrerpolicy="no-referrer"
+                             class="w-full h-full object-cover scale-110">
+                    </span>
+                    <p class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-none">
+                        ANIME<span class="bg-gradient-to-r from-[#ff4b2b] to-[#f59e0b] bg-clip-text text-transparent">FRONTIER</span>
+                    </p>
+                </div>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-2">© 2026 AnimeFrontier. All rights reserved.</p>
             </div>
 
             <div class="flex items-center gap-6 text-sm font-medium text-zinc-500 dark:text-zinc-400">

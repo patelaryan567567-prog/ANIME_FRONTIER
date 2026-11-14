@@ -254,8 +254,12 @@
 }
 
 .intro-crest {
-  box-shadow: 0 24px 60px -12px rgba(255, 75, 43, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 64px -10px rgba(255, 75, 43, 0.55), 0 0 32px rgba(245, 158, 11, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.14);
   animation: introCrestIn 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.brand-logo-frame {
+  box-shadow: 0 4px 16px -2px rgba(255, 75, 43, 0.35), 0 0 12px rgba(245, 158, 11, 0.16);
 }
 
 .intro-shockwave {
