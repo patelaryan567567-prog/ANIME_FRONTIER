@@ -1,0 +1,8 @@
+{
+  "name": "AnimeFrontier",
+  "description": "Elite anime discovery portal with live catalog search, episode guides, trailers, watchlist, and Frontier's AI Gemini chatbot.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

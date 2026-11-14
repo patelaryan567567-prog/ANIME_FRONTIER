@@ -35,8 +35,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: path.resolve(process.cwd(), 'index.html'),
-        openAnimation: path.resolve(process.cwd(), 'open-animation.html'),
-        redirect: path.resolve(process.cwd(), 'redirect.html'),
       },
     },
   },

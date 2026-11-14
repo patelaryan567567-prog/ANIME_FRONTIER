@@ -1,241 +1,321 @@
-
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
- 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AnimeFrontier💀 | Elite Anime Portal</title>
+    <title>AnimeFrontier | Elite Anime Discovery Portal</title>
+    <meta name="description" content="Elite anime discovery portal with live catalog search, episode guides, trailers, watchlist, and Frontier's AI Gemini chatbot.">
+    <meta property="og:title" content="AnimeFrontier | Elite Anime Discovery Portal">
+    <meta property="og:description" content="Elite anime discovery portal with live catalog search, episode guides, trailers, watchlist, and Frontier's AI Gemini chatbot.">
 
-    <!-- Favicon Links -->
-    <!-- The primary logo is now set to android-chrome-512x512.png for various contexts. -->
-    
-    <!-- Apple Touch Icon (for iOS devices) - already using your specified image -->
     <link rel="apple-touch-icon" sizes="180x180" href="/android-chrome-512x512.png">
-    
-    <!-- Web App Manifest (defines icons for web apps, usually references your image) -->
     <link rel="manifest" href="/site.webmanifest">
-    
-    <!-- Mask Icon (for Safari Pinned Tabs) - requires an SVG file, cannot use a PNG. 
-         Keeping the original as it's a different format requirement. -->
-    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#ff4b2b"> 
-    
-    <!-- Main Favicon for browsers - now using your specified PNG image -->
     <link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png">
-    
-    <!-- The old 'shortcut icon' is replaced by the more modern 'link rel="icon"' above. -->
-    
-    <!-- Meta tags for browser/OS theme colors -->
-    <meta name="msapplication-TileColor" content="#ff4b2b"> 
-    <meta name="theme-color" content="#ffffff"> 
-    <!-- End Favicon Links -->
+    <meta name="msapplication-TileColor" content="#ff4b2b">
+    <meta name="theme-color" content="#09090b">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
+                    fontFamily: {
+                        display: ['Bricolage Grotesque', 'sans-serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    },
                     colors: {
                         brand: '#ff4b2b',
-                        accent: '#ffb400',
+                        accent: '#f59e0b',
                         zincDark: '#09090b',
-                        cardBg: '#121214'
+                        cardBg: '#111114'
                     }
                 }
             }
-        }
+        };
     </script>
 
     <link rel="stylesheet" href="./style.css">
+    <script>
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+        if (window.location.hash && !window.location.hash.startsWith('#info-') && !window.location.hash.startsWith('#episodes-')) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+        window.scrollTo(0, 0);
+    </script>
 </head>
 
-<body
-class="bg-white dark:bg-zincDark dark:text-zinc-100 transition-colors duration-300 hidden">
+<body class="bg-[#f8f8fa] text-zinc-900 dark:bg-zincDark dark:text-zinc-100 font-sans antialiased transition-colors duration-200">
 
-    <!-- NAVIGATION -->
-    <nav class="fixed top-0 w-full glass-nav z-[10000]">
-        <div class="max-w-7xl mx-auto px-4 h-16 md:h-20 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2 cursor-pointer" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
-                <div class="w-8 h-8 md:w-10 md:h-10 bg-brand rounded-lg flex justify-center items-center text-white shadow-lg">
-                    <i class="fas fa-play text-[10px] md:text-xs"></i>
+    <!-- APP OPENING ANIMATION SPLASH -->
+    <div id="introSplash" role="dialog" aria-label="AnimeFrontier Intro" class="intro-splash fixed inset-0 z-[90] flex flex-col items-center justify-center overflow-hidden bg-[#09090b] text-white select-none">
+        <div class="intro-grid" aria-hidden="true"></div>
+        <div class="intro-aura intro-aura-1" aria-hidden="true"></div>
+        <div class="intro-aura intro-aura-2" aria-hidden="true"></div>
+
+        <div class="relative z-10 flex flex-col items-center px-6 text-center">
+            <div class="intro-crest-wrap relative mb-7 flex items-center justify-center">
+                <span class="intro-shockwave intro-shockwave-1" aria-hidden="true"></span>
+                <span class="intro-shockwave intro-shockwave-2" aria-hidden="true"></span>
+                <div class="intro-crest w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-[#ff5e3a] via-brand to-[#c8280e] shadow-2xl flex items-center justify-center border border-white/20">
+                    <svg class="w-9 h-9 sm:w-11 sm:h-11 text-white translate-x-0.5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                        <path d="M9 6.5L25.5 16L9 25.5V6.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    </svg>
                 </div>
-                <span class="text-xl md:text-3xl logo-font tracking-wider text-brand uppercase">
-                    ANIME<span class="text-zinc-900 dark:text-white transition-colors">FRONTIER</span>
-                </span>
             </div>
 
-<!-- SEARCH ICON + HIDDEN SEARCH BAR -->
-<div id="searchWrapper" class="relative">
-  
-  <!-- Search Icon Button -->
-  <button id="searchIconBtn"
-    class="w-8 h-8 md:w-10 md:h-10 rounded-xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center shadow-sm">
-    <i class="fas fa-search text-xs md:text-sm"></i>
-  </button>
+            <div class="overflow-hidden">
+                <h2 class="intro-wordmark font-display text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight uppercase leading-none">
+                    ANIME<span class="text-brand">FRONTIER</span>
+                </h2>
+            </div>
 
-  <!-- Hidden Search Input -->
-  <div id="searchBox"
-    class="fixed top-20 left-0 w-full px-4 hidden z-[15000]">
-    <input
-      id="animeSearch"
-      type="text"
-      placeholder="Search anime..."
-      autocomplete="off"
-      class="w-full bg-zinc-100 dark:bg-zinc-900 border border-brand/40 rounded-xl py-3 px-4 text-sm outline-none font-bold dark:text-white shadow-xl">
-  </div>
+            <div class="intro-beam mt-4 h-[2px] w-44 sm:w-56 rounded-full bg-gradient-to-r from-transparent via-brand to-amber-400" aria-hidden="true"></div>
 
-</div>
-
-            <button id="themeToggle" class="w-8 h-8 md:w-10 md:h-10 rounded-xl bg-zinc-100 dark:bg-zinc-800 flex justify-center items-center shrink-0 shadow-sm">
-                <i id="themeIcon" class="fas fa-moon text-xs md:text-sm"></i>
-            </button>
-            <!-- Profile Icon -->
-<div class="relative group" id="profileSection" style="display: none;">
-    <button id="profileIcon" class="w-8 h-8 md:w-10 md:h-10 rounded-xl bg-brand text-white flex justify-center items-center shrink-0 shadow-sm font-bold text-xs md:text-sm">
-        <!-- Initial will be displayed here -->
-    </button>
-    <div class="absolute right-0 top-full mt-2 w-64 bg-white dark:bg-zinc-800 rounded-xl shadow-2xl p-4 hidden group-hover:block z-[10001]">
-        <div id="profileInfo" class="mb-4">
-            <p class="text-xs font-bold text-zinc-500 dark:text-zinc-400 mb-1">Logged in as</p>
-            <p id="profileName" class="font-bold text-zinc-900 dark:text-white text-sm"></p>
-            <p id="profileEmail" class="text-xs text-zinc-500 dark:text-zinc-400 truncate"></p>
+            <p class="intro-tagline mt-3.5 text-[11px] sm:text-xs font-mono tracking-[0.32em] uppercase text-zinc-400">
+                Elite Anime Discovery Portal
+            </p>
         </div>
-        <div class="space-y-2">
-            <button onclick="openProfileSettings()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
-                <i class="fas fa-user-cog"></i> Profile Settings
-            </button>
-            <button onclick="viewWatchHistory()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
-                <i class="fas fa-history"></i> Watch History
-            </button>
-            <button onclick="logout()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-brand hover:text-white text-red-500 flex items-center gap-2 mt-4 border-t border-zinc-200 dark:border-zinc-700 pt-3">
-                <i class="fas fa-sign-out-alt"></i> Log Out
-            </button>
-        </div>
+
     </div>
-</div>
-        </div>
-    </nav>
 
-    <!-- SEARCH SUGGESTIONS OVERLAY -->
-    <div id="suggestionsOverlay">
-        <div class="max-w-7xl mx-auto">
-            <div class="flex justify-between items-center mb-8 border-b dark:border-zinc-800 pb-4">
-                <h2 class="text-xl md:text-2xl font-black uppercase italic tracking-widest"><span class="text-brand">Search</span> Results</h2>
-                <button onclick="closeSearch()" class="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center hover:bg-brand hover:text-white shadow-lg transition-all">
-                    <i class="fas fa-times"></i>
+    <!-- STICKY TOP BAR (3-Zone Contract) -->
+    <header class="fixed top-0 inset-x-0 z-40 glass-nav">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 md:h-[72px] flex items-center justify-between gap-4 md:gap-8">
+            <!-- Zone 1: Brand Wordmark -->
+            <a href="#" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;" class="font-display text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-2.5 text-zinc-900 dark:text-white">
+                <span class="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center text-xs shrink-0">
+                    <i class="fas fa-play ml-0.5"></i>
+                </span>
+                <span>ANIME<span class="text-brand">FRONTIER</span></span>
+            </a>
+
+            <!-- Zone 2: Single-line Navigation Links -->
+            <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-zinc-600 dark:text-zinc-400">
+                <a href="#trending" class="nav-link hover:text-zinc-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">Trending</a>
+                <a href="#series" class="nav-link hover:text-zinc-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">Series</a>
+                <a href="#movies" class="nav-link hover:text-zinc-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">Movies</a>
+                <a href="#watchlistSection" onclick="scrollToWatchlist(event)" class="nav-link hover:text-zinc-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">My Picks</a>
+                <a href="#contact" class="nav-link hover:text-zinc-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">Support</a>
+            </nav>
+
+            <!-- Zone 3: Actions -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="searchIconBtn" aria-label="Search anime" class="w-10 h-10 md:w-10 md:h-10 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-200 hover:border-brand/50 hover:text-brand flex items-center justify-center transition-colors shrink-0">
+                    <i class="fas fa-search text-sm"></i>
+                </button>
+
+                <button id="themeToggle" aria-label="Toggle color theme" class="w-10 h-10 md:w-10 md:h-10 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-200 hover:border-brand/50 hover:text-brand flex items-center justify-center transition-colors shrink-0">
+                    <i id="themeIcon" class="fas fa-sun text-sm"></i>
+                </button>
+
+                <button id="authBtn" onclick="openLogin()" class="h-10 px-4 rounded-xl bg-brand hover:bg-[#e53e20] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors">
+                    Sign In
+                </button>
+
+                <div class="relative hidden" id="profileSection">
+                    <button id="profileIcon" onclick="toggleProfileMenu(event)" aria-label="Open profile menu" class="w-10 h-10 rounded-xl bg-brand text-white flex items-center justify-center font-bold text-sm shrink-0 hover:opacity-90 transition-opacity"></button>
+                    <div id="profileMenu" class="hidden absolute right-0 top-full mt-2 w-64 bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl p-4 z-50">
+                        <div class="pb-3 mb-3 border-b border-zinc-200 dark:border-zinc-800">
+                            <p class="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Account</p>
+                            <p id="profileName" class="font-semibold text-zinc-900 dark:text-white text-sm truncate mt-0.5"></p>
+                            <p id="profileEmail" class="text-xs text-zinc-500 dark:text-zinc-400 truncate"></p>
+                        </div>
+                        <div class="space-y-1">
+                            <button onclick="openProfileSettings()" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800/80 text-zinc-700 dark:text-zinc-200 text-sm font-medium flex items-center gap-2.5 transition-colors">
+                                <i class="fas fa-sliders-h text-xs text-zinc-400"></i> Profile Settings
+                            </button>
+                            <button onclick="viewWatchHistory()" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800/80 text-zinc-700 dark:text-zinc-200 text-sm font-medium flex items-center gap-2.5 transition-colors">
+                                <i class="fas fa-history text-xs text-zinc-400"></i> Watch History
+                            </button>
+                            <button onclick="logout()" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-red-500/10 text-red-600 dark:text-red-400 text-sm font-medium flex items-center gap-2.5 mt-2 pt-2.5 border-t border-zinc-200 dark:border-zinc-800 transition-colors">
+                                <i class="fas fa-sign-out-alt text-xs"></i> Sign Out
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- INTEGRATED SEARCH OVERLAY -->
+    <div id="searchOverlay" class="fixed inset-0 z-50 hidden bg-white/95 dark:bg-zincDark/95 backdrop-blur-xl overflow-y-auto">
+        <div class="sticky top-0 z-10 bg-white/90 dark:bg-zincDark/90 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-3">
+                <div class="relative flex-1">
+                    <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 text-sm"></i>
+                    <input id="animeSearch" type="text" placeholder="Search anime titles, genres, or movies..." autocomplete="off"
+                           class="w-full bg-zinc-100 dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 focus:border-brand rounded-xl py-3 pl-11 pr-10 text-sm sm:text-base outline-none text-zinc-900 dark:text-white font-medium transition-colors">
+                    <button id="clearSearchBtn" onclick="clearSearchInput()" aria-label="Clear search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-white flex items-center justify-center">
+                        <i class="fas fa-times-circle"></i>
+                    </button>
+                </div>
+                <button onclick="closeSearch()" aria-label="Close search" class="h-11 px-4 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-200 hover:border-brand/50 hover:text-brand text-sm font-semibold whitespace-nowrap shrink-0 transition-colors">
+                    Close
                 </button>
             </div>
-            <div id="suggestionsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 md:gap-8 pb-20"></div>
+        </div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">Search Catalog</h2>
+                <p id="searchStatusText" class="text-xs font-mono text-zinc-500 dark:text-zinc-400">Type at least 2 characters</p>
+            </div>
+            <div id="suggestionsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-6 pb-20"></div>
         </div>
     </div>
 
-    <!-- INFO PAGE OVERLAY -->
-    <div id="infoPageOverlay">
-        <div class="max-w-5xl mx-auto">
-            <button onclick="closeInfoPage()" class="mb-10 flex items-center gap-2 font-black uppercase text-xs text-brand hover:translate-x-[-5px] transition-all bg-brand/10 px-6 py-3 rounded-full">
-              <br> <br> <br> <br> <br>
-                <i class="fas fa-arrow-left"></i> Back
-            </button>
-            <div id="infoPageContent" class="pb-20">
-                <!-- Content injected via JS -->
+    <!-- ANIME DETAILS & EPISODE GUIDE OVERLAY -->
+    <div id="infoPageOverlay" class="fixed inset-0 z-50 hidden bg-[#f8f8fa] dark:bg-zincDark overflow-y-auto">
+        <div class="sticky top-0 z-30 bg-[#f8f8fa]/90 dark:bg-zincDark/90 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                <button onclick="closeInfoPage()" class="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white hover:border-brand hover:text-brand text-sm font-semibold whitespace-nowrap shrink-0 transition-colors">
+                    <i class="fas fa-arrow-left text-xs"></i> Back
+                </button>
+                <span id="infoOverlayTitle" class="text-sm font-semibold text-zinc-600 dark:text-zinc-400 truncate"></span>
             </div>
         </div>
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+            <div id="infoPageContent" class="pb-24"></div>
+        </div>
     </div>
 
-    <main class="pt-20">
-        
-        <!-- HERO SLIDER SECTION -->
-        <section class="max-w-7xl mx-auto px-4 my-6 md:my-10">
-            <div class="slider-container shadow-2xl group border border-black/5 dark:border-white/5 relative">
-                
+    <!-- MAIN CONTENT -->
+    <main class="pt-20 md:pt-24">
+
+        <!-- HERO SHOWCASE -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 mb-14 md:mb-20">
+            <div class="slider-container relative rounded-2xl sm:rounded-3xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-900 group">
                 <div id="heroSlides" class="relative w-full h-full">
-                    <div class="w-full h-full flex items-center justify-center">
-                        <div class="text-center py-20">
-                            <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-brand mb-4"></div>
-                            <p class="text-zinc-500 dark:text-zinc-400 font-bold">Loading hero banners...</p>
+                    <div class="w-full h-full flex items-center justify-center p-8">
+                        <div class="text-center">
+                            <div class="inline-block animate-spin rounded-full h-10 w-10 border-2 border-brand border-t-transparent mb-3"></div>
+                            <p class="text-zinc-400 text-sm font-medium">Loading featured titles...</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- Navigation Controls -->
-                <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-between px-4 z-[10] opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                    <button onclick="changeHeroSlide(-1)" class="w-10 h-10 md:w-12 md:h-12 bg-white/10 hover:bg-brand backdrop-blur-md text-white rounded-full flex items-center justify-center transition-all pointer-events-auto shadow-lg">
-                        <i class="fas fa-chevron-left"></i>
-                    </button>
-                    <button onclick="changeHeroSlide(1)" class="w-10 h-10 md:w-12 md:h-12 bg-white/10 hover:bg-brand backdrop-blur-md text-white rounded-full flex items-center justify-center transition-all pointer-events-auto shadow-lg">
-                        <i class="fas fa-chevron-right"></i>
-                    </button>
-                </div>
+                <!-- Controls -->
+                <button onclick="changeHeroSlide(-1)" aria-label="Previous slide" class="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-black/50 hover:bg-brand text-white border border-white/15 backdrop-blur-md items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fas fa-chevron-left text-sm"></i>
+                </button>
+                <button onclick="changeHeroSlide(1)" aria-label="Next slide" class="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-black/50 hover:bg-brand text-white border border-white/15 backdrop-blur-md items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fas fa-chevron-right text-sm"></i>
+                </button>
 
-                <!-- Dots Indicators -->
-                <div class="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-[10]" id="heroDots">
-                    <!-- Dots will be added dynamically -->
-                </div>
+                <!-- Slide Indicators -->
+                <div class="absolute bottom-4 sm:bottom-6 right-4 sm:right-8 flex items-center gap-2 z-10" id="heroDots"></div>
+            </div>
 
+            <!-- Mobile Quick Section Bar -->
+            <div class="flex md:hidden items-center gap-2 overflow-x-auto no-scrollbar pt-4 pb-1">
+                <a href="#trending" class="px-3.5 py-2 rounded-lg bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 whitespace-nowrap shrink-0">Trending</a>
+                <a href="#series" class="px-3.5 py-2 rounded-lg bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 whitespace-nowrap shrink-0">Series</a>
+                <a href="#movies" class="px-3.5 py-2 rounded-lg bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 whitespace-nowrap shrink-0">Movies</a>
+                <a href="#watchlistSection" onclick="scrollToWatchlist(event)" class="px-3.5 py-2 rounded-lg bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 whitespace-nowrap shrink-0">My Picks</a>
+                <a href="#contact" class="px-3.5 py-2 rounded-lg bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 whitespace-nowrap shrink-0">Support</a>
+            </div>
         </section>
 
-        <!-- WATCHLIST -->
-        <section id="watchlistSection" class="max-w-7xl mx-auto px-4 mb-20 hidden">
-            <h2 class="text-2xl md:text-4xl font-black border-l-8 border-brand pl-4 mb-10 uppercase italic">💫My<span class="text-brand">Picks</span></h2>
-            <div id="watchlistGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-8"></div>
+        <!-- MY WATCHLIST -->
+        <section id="watchlistSection" class="max-w-7xl mx-auto px-4 sm:px-6 mb-16 md:mb-24 hidden">
+            <div class="flex items-end justify-between gap-4 pb-5 mb-8 border-b border-zinc-200 dark:border-zinc-800/80">
+                <div>
+                    <p class="text-xs font-mono text-brand tracking-wider mb-1">Saved Collection</p>
+                    <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">My Watchlist</h2>
+                </div>
+                <span id="watchlistCount" class="text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400"></span>
+            </div>
+            <div id="watchlistGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-6"></div>
         </section>
 
         <!-- TRENDING -->
-        <section id="trending" class="max-w-7xl mx-auto px-4 mb-20">
-            <h2 class="text-2xl md:text-4xl font-black border-l-8 border-brand pl-4 mb-10 uppercase italic">
-                <span>Fan<span class="text-brand">Favourites🔥</span></span>
-                <span class="text-[10px] font-bold text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-4 py-2 rounded-full uppercase tracking-[0.2em]">Live</span>
-            </h2>
-            <div id="trendingGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
-                <!-- API loaded content -->
+        <section id="trending" class="max-w-7xl mx-auto px-4 sm:px-6 mb-16 md:mb-24">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 mb-8 border-b border-zinc-200 dark:border-zinc-800/80">
+                <div>
+                    <p class="text-xs font-mono text-brand tracking-wider mb-1">Weekly Top Rated</p>
+                    <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">Trending Now</h2>
+                </div>
+                <div class="flex items-center gap-1 p-1 rounded-xl bg-zinc-200/70 dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 self-start sm:self-auto" role="tablist">
+                    <button onclick="filterTrending('all', this)" class="trending-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-sm whitespace-nowrap shrink-0 transition-colors">All</button>
+                    <button onclick="filterTrending('TV', this)" class="trending-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white whitespace-nowrap shrink-0 transition-colors">TV Series</button>
+                    <button onclick="filterTrending('Movie', this)" class="trending-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white whitespace-nowrap shrink-0 transition-colors">Movies</button>
+                </div>
             </div>
+            <div id="trendingGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-6"></div>
         </section>
 
-        <!-- SERIES GRID -->
-        <section id="series" class="max-w-7xl mx-auto px-4 mb-20">
-            <h2 class="text-2xl md:text-4xl font-black border-l-8 border-brand pl-4 mb-10 uppercase italic">🌟Spotlight<span class="text-brand">Series</span></h2>
-            <div id="seriesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
-                <!-- API loaded series -->
+        <!-- POPULAR SERIES -->
+        <section id="series" class="max-w-7xl mx-auto px-4 sm:px-6 mb-16 md:mb-24">
+            <div class="flex items-end justify-between gap-4 pb-5 mb-8 border-b border-zinc-200 dark:border-zinc-800/80">
+                <div>
+                    <p class="text-xs font-mono text-brand tracking-wider mb-1">Curated Shows</p>
+                    <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">Spotlight Series</h2>
+                </div>
+                <span class="text-xs text-zinc-500 dark:text-zinc-400 hidden sm:inline">Click any poster for episodes &amp; trailers</span>
             </div>
+            <div id="seriesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-6"></div>
         </section>
 
-        <!-- MOVIES SECTION -->
-        <section id="movies" class="max-w-7xl mx-auto px-4 mb-32">
-            <h2 class="text-2xl md:text-4xl font-black border-l-8 border-accent pl-4 mb-10 uppercase italic">✨Blockbuster <span class="text-accent">Movies</span></h2>
-            <div id="movieGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
-                <!-- API loaded movies -->
+        <!-- FEATURED MOVIES -->
+        <section id="movies" class="max-w-7xl mx-auto px-4 sm:px-6 mb-20 md:mb-28">
+            <div class="flex items-end justify-between gap-4 pb-5 mb-8 border-b border-zinc-200 dark:border-zinc-800/80">
+                <div>
+                    <p class="text-xs font-mono text-accent tracking-wider mb-1">Feature Films</p>
+                    <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">Blockbuster Movies</h2>
+                </div>
             </div>
+            <div id="movieGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
         </section>
 
-        <!-- CONTACT SECTION -->
-        <section id="contact" class="max-w-7xl mx-auto px-4 mb-32 reveal active">
-            <div class="bg-zinc-50 dark:bg-zinc-900/40 rounded-[3.5rem] px-6 py-12 md:p-20 border border-zinc-200 dark:border-zinc-800 shadow-2xl">
-                <div class="grid lg:grid-cols-2 gap-16 md:gap-24 items-start">
-                    <div class="w-full">
-                        <h2 class="text-4xl md:text-6xl font-black mb-6 uppercase italic">Get In <span class="text-brand">Touch</span></h2>
-                        <p class="text-zinc-500 dark:text-zinc-400 text-sm md:text-xl mb-12 leading-relaxed">Have any questions or need help? 🙂
-Feel free to contact the owner directly. We will do our best to respond to your queries as quickly as possible and provide you with the right support.</p>
-                        <div class="space-y-6">
-                            <div class="flex items-center gap-6 p-6 rounded-3xl bg-white dark:bg-zinc-950 border dark:border-zinc-800 shadow-xl group hover:border-brand transition-all">
-                                <div class="w-14 h-14 rounded-2xl bg-brand/10 flex items-center justify-center text-brand shrink-0">
-                                    <i class="fas fa-envelope text-xl md:text-2xl"></i>
-                                </div>
-                                <div><p class="text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-1">Support Email</p><span class="text-xs md:text-xl font-black break-all group-hover:text-brand">support@animefrontier.com</span></div>
-                            </div>
+        <!-- SUPPORT & CONTACT -->
+        <section id="contact" class="max-w-7xl mx-auto px-4 sm:px-6 mb-20 md:mb-28">
+            <div class="bg-white dark:bg-cardBg rounded-3xl p-6 sm:p-10 md:p-14 border border-zinc-200 dark:border-zinc-800">
+                <div class="grid lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+                    <div class="lg:col-span-5 space-y-6">
+                        <p class="text-xs font-mono text-brand tracking-wider">Support</p>
+                        <h2 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-white text-balance">Get in Touch</h2>
+                        <p class="text-zinc-600 dark:text-zinc-400 text-sm sm:text-base leading-relaxed">
+                            Have a title request, broken stream link, or feature suggestion? Send a note directly and we will review it promptly.
+                        </p>
+                        <div class="pt-4 border-t border-zinc-200 dark:border-zinc-800">
+                            <p class="text-xs font-mono text-zinc-500 dark:text-zinc-400 mb-1">Direct Support</p>
+                            <a href="mailto:support@animefrontier.com" class="text-sm sm:text-base font-semibold text-zinc-900 dark:text-white hover:text-brand transition-colors break-all">
+                                support@animefrontier.com
+                            </a>
                         </div>
                     </div>
-                    <div class="bg-white dark:bg-zinc-950 p-8 md:p-12 rounded-[3rem] shadow-2xl border dark:border-zinc-900 w-full">
-                        <form id="tgContactForm" class="space-y-6">
-                            <div class="grid md:grid-cols-2 gap-6">
-                                <input type="text" id="formName" placeholder="Name" required class="w-full bg-zinc-50 dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl px-6 py-5 outline-none focus:border-brand text-sm dark:text-white font-bold transition-all">
-                                <input type="email" id="formEmail" placeholder="Email" required class="w-full bg-zinc-50 dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl px-6 py-5 outline-none focus:border-brand text-sm dark:text-white font-bold transition-all">
+
+                    <div class="lg:col-span-7">
+                        <form id="tgContactForm" class="space-y-4">
+                            <div class="grid sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="formName" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1.5">Name</label>
+                                    <input type="text" id="formName" placeholder="Your name" required
+                                           class="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 focus:border-brand rounded-xl px-4 py-3 text-sm outline-none text-zinc-900 dark:text-white transition-colors">
+                                </div>
+                                <div>
+                                    <label for="formEmail" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1.5">Email</label>
+                                    <input type="email" id="formEmail" placeholder="you@example.com" required
+                                           class="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 focus:border-brand rounded-xl px-4 py-3 text-sm outline-none text-zinc-900 dark:text-white transition-colors">
+                                </div>
                             </div>
-                            <textarea id="formMessage" rows="5" placeholder="Type your message..." required class="w-full bg-zinc-50 dark:bg-zinc-900 border dark:border-zinc-800 rounded-2xl px-6 py-5 outline-none focus:border-brand text-sm dark:text-white font-bold transition-all resize-none"></textarea>
-                            <button type="submit" id="formSubmitBtn" class="w-full bg-brand hover:bg-red-600 text-white font-black py-5 rounded-3xl shadow-2xl active:scale-95 transition-all text-sm md:text-lg uppercase italic tracking-widest">Send Message <i class="fas fa-paper-plane ml-2"></i></button>
+                            <div>
+                                <label for="formMessage" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1.5">Message</label>
+                                <textarea id="formMessage" rows="4" placeholder="Tell us what anime or feature you'd like to see..." required
+                                          class="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 focus:border-brand rounded-xl px-4 py-3 text-sm outline-none text-zinc-900 dark:text-white transition-colors resize-none"></textarea>
+                            </div>
+                            <button type="submit" id="formSubmitBtn" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-brand hover:bg-[#e53e20] text-white font-semibold text-sm transition-colors inline-flex items-center justify-center gap-2">
+                                <span>Send Message</span>
+                                <i class="fas fa-paper-plane text-xs"></i>
+                            </button>
                         </form>
                     </div>
                 </div>
@@ -244,168 +324,268 @@ Feel free to contact the owner directly. We will do our best to respond to your 
 
     </main>
 
-    <footer class="py-20 border-t border-zinc-100 dark:border-zinc-900 text-center">
-        <span class="logo-font text-5xl md:text-8xl text-brand uppercase tracking-tighter">ANIME FRONTIER</span>
-        <div class="flex justify-center gap-10 my-10 text-zinc-400 relative z-10">
-            <a href="https://wa.me/message/LC4KXUHUEMZWA1" class="hover:text-brand transition-all transform hover:scale-125"><i class="fab fa-whatsapp text-3xl"></i></a>
-            <a href="https://www.facebook.com/Aryansingh000123" class="hover:text-brand transition-all transform hover:scale-125"><i class="fab fa-facebook text-3xl"></i></a>
-            <a href="https://youtube.com/@aryansingh-46?si=nbNyE72Rg9pa38a4" class="hover:text-brand transition-all transform hover:scale-125"><i class="fab fa-youtube text-3xl"></i></a>
+    <!-- QUIET FOOTER -->
+    <footer class="border-t border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-zincDark">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="text-center md:text-left">
+                <p class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
+                    ANIME<span class="text-brand">FRONTIER</span>
+                </p>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">© 2026 AnimeFrontier. All rights reserved.</p>
+            </div>
+
+            <div class="flex items-center gap-6 text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                <a href="#trending" class="hover:text-brand transition-colors">Trending</a>
+                <a href="#series" class="hover:text-brand transition-colors">Series</a>
+                <a href="#movies" class="hover:text-brand transition-colors">Movies</a>
+                <a href="#contact" class="hover:text-brand transition-colors">Support</a>
+            </div>
+
+            <div class="flex items-center gap-4 text-zinc-500 dark:text-zinc-400">
+                <a href="https://wa.me/message/LC4KXUHUEMZWA1" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" class="w-10 h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-center hover:text-brand hover:border-brand/50 transition-colors">
+                    <i class="fab fa-whatsapp"></i>
+                </a>
+                <a href="https://www.facebook.com/Aryansingh000123" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="w-10 h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-center hover:text-brand hover:border-brand/50 transition-colors">
+                    <i class="fab fa-facebook-f"></i>
+                </a>
+                <a href="https://youtube.com/@aryansingh-46?si=nbNyE72Rg9pa38a4" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="w-10 h-10 rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-center hover:text-brand hover:border-brand/50 transition-colors">
+                    <i class="fab fa-youtube"></i>
+                </a>
+            </div>
         </div>
-        <p class="text-zinc-500 text-xs font-black uppercase tracking-[0.4em] italic">© 2026 AnimeFrontier Elite Portal | All Rights Reserved</p>
     </footer>
 
-    <!-- SELECTOR MODAL -->
-    <div id="selectorModal" class="fixed inset-0 z-[11000] hidden flex items-center justify-center p-4 bg-black/90 backdrop-blur-3xl">
-        <div class="bg-white dark:bg-zinc-900 p-8 md:p-14 rounded-[3.5rem] max-w-lg w-full shadow-2xl transition-all duration-500 transform scale-95 opacity-0" id="modalContent">
-            <div class="flex justify-between items-center mb-8">
-                <h3 class="text-2xl md:text-4xl font-black uppercase italic dark:text-white" id="modalTitle">Menu</h3>
-                <button onclick="closeSelector()" class="text-zinc-500 hover:text-brand transition-all"><i class="fas fa-times text-2xl"></i></button>
-            </div>
-            <div id="seasonLinks" class="space-y-4 max-h-[180px] overflow-y-auto pr-2 mb-8 scroll-smooth"></div>
-            <div class="space-y-8 pt-8 border-t dark:border-zinc-800 text-center">
-                <!-- Trailer -->
-                <button id="modalTrailerBtn" class="w-full bg-brand text-white py-6 rounded-2xl font-black text-sm uppercase italic flex items-center justify-center gap-4 shadow-2xl active:scale-95 transition-all">
-                    <i class="fas fa-play text-xl"></i> Watch Trailer
+    <!-- ANIME ACTION SELECTOR MODAL -->
+    <div id="selectorModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div id="modalContent" class="bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 p-6 sm:p-8 rounded-3xl max-w-lg w-full max-h-[90dvh] overflow-y-auto shadow-2xl transition-all duration-200 transform scale-95 opacity-0">
+            <div class="flex justify-between items-start gap-4 mb-6">
+                <h3 class="font-display text-xl sm:text-2xl font-extrabold text-zinc-900 dark:text-white leading-tight line-clamp-2" id="modalTitle">Menu</h3>
+                <button onclick="closeSelector()" aria-label="Close modal" class="w-10 h-10 rounded-xl bg-zinc-100 dark:bg-zinc-900 text-zinc-500 hover:text-brand flex items-center justify-center shrink-0 transition-colors">
+                    <i class="fas fa-times"></i>
                 </button>
-                <!-- Info & Watchlist -->
-                <div class="flex gap-4">
-                    <button id="modalInfoBtn" class="flex-1 bg-brand text-white transition-all py-5 rounded-2xl font-black text-[10px] md:text-xs uppercase italic flex items-center justify-center gap-3 active:scale-95 shadow-lg">
-                        <i class="fas fa-info-circle text-lg"></i> View Info
+            </div>
+
+            <div id="seasonLinks" class="mb-6"></div>
+
+            <div class="space-y-3 pt-6 border-t border-zinc-200 dark:border-zinc-800">
+                <button id="modalTrailerBtn" class="w-full bg-brand hover:bg-[#e53e20] text-white py-3.5 px-5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2.5 transition-colors">
+                    <i class="fas fa-play text-xs"></i> Watch Trailer
+                </button>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <button id="modalInfoBtn" class="py-3 px-4 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white hover:border-brand text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+                        <i class="fas fa-info-circle"></i> Full Details
                     </button>
-                    <button id="modalWatchlistBtn" class="flex-1 bg-brand text-white transition-all py-5 rounded-2xl font-black text-[10px] md:text-xs uppercase italic flex items-center justify-center gap-3 active:scale-95 shadow-lg">
-                        <i class="fas fa-bookmark text-lg"></i> Watchlist
+                    <button id="modalWatchlistBtn" class="py-3 px-4 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white hover:border-brand text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+                        <i class="fas fa-bookmark"></i> Watchlist
                     </button>
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    <button id="btnCR" class="platform-pill border-orange-500 text-orange-400">
-                        <i class="fas fa-play"></i>
-                        <span>Crunchiroll</span>
-                    </button>
-                    <button id="btnNF" class="platform-pill border-red-500 text-red-400">
-                        <i class="fas fa-film"></i>
-                        <span>Netflix</span>
-                    </button>
-                    <button id="btnHU" class="platform-pill border-green-500 text-green-400">
-                        <i class="fas fa-leaf"></i>
-                        <span>Hulu</span>
-                    </button>
-                    <button id="btnPV" class="platform-pill border-blue-500 text-blue-400">
-                        <i class="fas fa-video"></i>
-                        <span>Prime Video</span>
-                    </button>
-                    <button id="btnMAL" class="platform-pill border-sky-500 text-sky-400 col-span-2 sm:col-span-1">
-                        <i class="fas fa-list"></i>
-                        <span>MyAnimeList</span>
-                    </button>
+
+                <div class="pt-3">
+                    <p class="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2.5">Stream Externally</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <button id="btnCR" class="platform-pill"><i class="fas fa-play text-orange-500"></i> Crunchyroll</button>
+                        <button id="btnNF" class="platform-pill"><i class="fas fa-film text-red-500"></i> Netflix</button>
+                        <button id="btnHU" class="platform-pill"><i class="fas fa-leaf text-emerald-500"></i> Hulu</button>
+                        <button id="btnPV" class="platform-pill"><i class="fas fa-video text-sky-500"></i> Prime Video</button>
+                        <button id="btnMAL" class="platform-pill col-span-2 sm:col-span-2"><i class="fas fa-list text-blue-500"></i> MyAnimeList</button>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- AI FAB -->
-    <div class="fixed bottom-8 right-8 z-[8500] bot-float">
-        <span class="absolute -top-1 -right-1 flex h-4 w-4 z-[8501]">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-4 w-4 bg-brand border-2 border-white dark:border-zincDark shadow-sm"></span>
+    <!-- AI ASSISTANT FAB -->
+    <div id="aiFabContainer" class="ai-fab-container fixed bottom-5 right-5 z-40 flex items-center gap-2.5">
+        <span id="aiFabHint" class="ai-fab-hint pointer-events-none px-3 py-1.5 rounded-xl bg-zinc-950/95 text-white border border-zinc-800 shadow-xl text-xs font-semibold tracking-tight whitespace-nowrap flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            Ask AI Chat
         </span>
-        <button onclick="toggleAIChat()" class="w-16 h-16 bg-brand text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-110 active:scale-90 transition-all border-2 border-white/20"><i class="fas fa-robot text-3xl"></i></button>
+        <button id="aiFabBtn" onclick="toggleAIChat()" aria-label="Open Frontier AI Chatbot" title="Chat with Frontier AI"
+                class="ai-fab relative w-14 h-14 rounded-full text-white flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/60">
+            <span class="ai-fab-pulse" aria-hidden="true"></span>
+            <span class="ai-fab-glow" aria-hidden="true"></span>
+            <span class="ai-fab-surface" aria-hidden="true"></span>
+            <span class="ai-fab-icon absolute inset-0 z-10 flex items-center justify-center pointer-events-none" aria-hidden="true">
+                <svg class="w-8 h-8" viewBox="0 0 32 32" fill="none">
+                    <!-- Speech / Chatbot Bubble -->
+                    <path d="M5.5 8.5C5.5 6.567 7.067 5 9 5H21.5C23.433 5 25 6.567 25 8.5V17.5C25 19.433 23.433 21 21.5 21H13.2L8.4 24.8C7.78 25.29 6.85 24.85 6.85 24.06V21C6.08 20.72 5.5 19.99 5.5 19.12V8.5Z" fill="white" fill-opacity="0.96"/>
+                    <!-- Animated Typing Dots Inside Chat Bubble -->
+                    <circle class="ai-chat-dot ai-chat-dot-1" cx="11.2" cy="13" r="1.45" fill="#ff4b2b"/>
+                    <circle class="ai-chat-dot ai-chat-dot-2" cx="15.25" cy="13" r="1.45" fill="#ff4b2b"/>
+                    <circle class="ai-chat-dot ai-chat-dot-3" cx="19.3" cy="13" r="1.45" fill="#ff4b2b"/>
+                    <!-- AI Spark Badge on Bubble Corner -->
+                    <path class="ai-bubble-spark" d="M25.5 2.5L26.55 5.45L29.5 6.5L26.55 7.55L25.5 10.5L24.45 7.55L21.5 6.5L24.45 5.45L25.5 2.5Z" fill="#ffb400"/>
+                </svg>
+            </span>
+            <span class="ai-fab-close absolute inset-0 z-10 flex items-center justify-center pointer-events-none" aria-hidden="true">
+                <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none">
+                    <path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+            </span>
+        </button>
     </div>
 
-    <!-- AI CHAT -->
-    <div id="aiChatWindow" class="fixed bg-white dark:bg-zinc-900 border dark:border-zinc-800 rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden">
-        <div class="bg-brand p-5 text-white flex justify-between items-center">
-            <div class="flex items-center gap-3"><i class="fas fa-robot text-lg"></i><span class="font-black text-xs uppercase italic tracking-widest">Frontier's AI</span></div>
-            <button onclick="toggleAIChat()" class="p-2 hover:bg-white/10 rounded-full transition-all"><i class="fas fa-times text-sm"></i></button>
+    <!-- AI CHAT DRAWER -->
+    <div id="aiChatWindow" class="fixed bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+        <div class="bg-zinc-950 text-white px-4 py-3.5 flex justify-between items-center border-b border-zinc-800 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center shrink-0">
+                    <i class="fas fa-comment-dots text-sm"></i>
+                </span>
+                <div class="min-w-0">
+                    <p class="font-display font-bold text-sm leading-tight truncate">Frontier's AI</p>
+                    <p class="text-[11px] text-zinc-400 truncate">Anime recommendations &amp; watch orders</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+                <button onclick="clearAIChat()" title="New Chat" aria-label="Start new chat" class="w-9 h-9 hover:bg-white/10 rounded-lg transition-colors flex items-center justify-center text-zinc-300 hover:text-white">
+                    <i class="fas fa-rotate-right text-xs"></i>
+                </button>
+                <button onclick="toggleAIChat()" title="Close" aria-label="Close AI chat" class="w-9 h-9 hover:bg-white/10 rounded-lg transition-colors flex items-center justify-center text-zinc-300 hover:text-white">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
         </div>
-        <div id="chatMessages" class="flex-1 p-5 overflow-y-auto space-y-4 max-h-[350px] scroll-smooth italic font-bold text-xs"></div>
-        <div class="p-4 border-t dark:border-zinc-800 flex gap-2">
-            <input id="aiInput" type="text" placeholder="Type..." class="flex-1 bg-zinc-100 dark:bg-zinc-800 rounded-2xl px-5 py-3 text-xs outline-none dark:text-white font-bold transition-all border border-transparent focus:border-brand/30">
-            <button onclick="askAI()" class="bg-brand text-white w-12 h-12 rounded-2xl flex items-center justify-center active:scale-90 shadow-xl"><i class="fas fa-paper-plane text-xs"></i></button>
+
+        <div id="chatMessages" class="flex-1 min-h-0 p-4 overflow-y-auto space-y-3 text-sm scroll-smooth"></div>
+
+        <div id="aiQuickPrompts" class="px-4 pb-2 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+            <button onclick="sendQuickAIPrompt('Recommend 3 top dark fantasy anime')" class="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 hover:border-brand whitespace-nowrap shrink-0 transition-colors">Dark fantasy picks</button>
+            <button onclick="sendQuickAIPrompt('Attack on Titan watch order')" class="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 hover:border-brand whitespace-nowrap shrink-0 transition-colors">AOT watch order</button>
+            <button onclick="sendQuickAIPrompt('Short 12-episode anime under 1 season')" class="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 hover:border-brand whitespace-nowrap shrink-0 transition-colors">12-ep gems</button>
+        </div>
+
+        <div class="p-3 border-t border-zinc-200 dark:border-zinc-800 flex items-center gap-2 shrink-0 bg-zinc-50 dark:bg-zinc-950/60">
+            <input id="aiInput" type="text" placeholder="Ask about any anime..."
+                   class="flex-1 min-w-0 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 focus:border-brand rounded-xl px-3.5 py-2.5 text-sm outline-none text-zinc-900 dark:text-white transition-colors">
+            <button onclick="askAI()" aria-label="Send message" class="bg-brand hover:bg-[#e53e20] text-white w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors">
+                <i class="fas fa-paper-plane text-xs"></i>
+            </button>
         </div>
     </div>
 
     <!-- TRAILER MODAL -->
-    <div id="trailerModal" class="fixed inset-0 z-[12000] hidden flex items-center justify-center p-4 video-overlay">
-        <div class="relative w-full max-w-5xl aspect-video bg-black rounded-[2.5rem] overflow-hidden shadow-2xl border border-white/10">
-            <button onclick="closeTrailer()" class="absolute top-6 right-6 z-[12001] bg-black/60 text-white w-12 h-12 rounded-full flex items-center justify-center hover:bg-brand transition-colors"><i class="fas fa-times text-xl"></i></button>
+    <div id="trailerModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+        <div class="relative w-full max-w-5xl aspect-video bg-black rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl border border-zinc-800">
+            <button onclick="closeTrailer()" aria-label="Close trailer" class="absolute top-3 right-3 sm:top-5 sm:right-5 z-20 bg-black/75 hover:bg-brand text-white w-11 h-11 rounded-full flex items-center justify-center transition-colors border border-white/15">
+                <i class="fas fa-times"></i>
+            </button>
             <div id="ytPlayerContainer" class="w-full h-full"></div>
         </div>
     </div>
 
-
-
-<!-- EPISODE PLAYER MODAL -->
-<div id="episodePlayerModal" class="fixed inset-0 z-[14000] hidden flex items-center justify-center p-4 bg-black/95 backdrop-blur-3xl">
-    <div class="relative w-full max-w-5xl bg-black rounded-[2.5rem] overflow-hidden shadow-2xl border border-white/10">
-        <button onclick="closeEpisodePlayer()" class="absolute top-6 right-6 z-[14001] bg-black/60 text-white w-12 h-12 rounded-full flex items-center justify-center hover:bg-brand transition-colors">
-            <i class="fas fa-times text-xl"></i>
-        </button>
-        <div class="p-6 bg-zinc-900 border-b border-white/10">
-            <h4 id="episodePlayerTitle" class="text-2xl font-black text-white uppercase italic" style="overflow-wrap: break-word; word-break: break-word; line-height: 1.2; padding-right: 3rem;"></h4>
-            <p id="episodePlayerDesc" class="text-zinc-400 text-sm mt-2" style="overflow-wrap: break-word; word-break: break-word;"></p>
-        </div>
-        <div id="episodePlayerContainer" class="w-full aspect-video bg-black">
-            <!-- Player will be loaded here -->
-        </div>
-        <div class="flex gap-4 p-6 bg-zinc-900">
-            <button id="playTrailerBtn" class="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-4 rounded-xl font-black text-sm uppercase flex items-center justify-center gap-3">
-                <i class="fas fa-play-circle"></i> Watch Trailer
+    <!-- SIGN IN MODAL (Dismissible) -->
+    <div id="loginModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="relative bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 p-6 sm:p-8 rounded-3xl max-w-md w-full shadow-2xl max-h-[90dvh] overflow-y-auto">
+            <button onclick="closeLogin()" aria-label="Close sign in dialog" class="absolute top-5 right-5 w-10 h-10 rounded-xl bg-zinc-100 dark:bg-zinc-900 text-zinc-500 hover:text-brand flex items-center justify-center transition-colors">
+                <i class="fas fa-times"></i>
             </button>
-            <button id="playEpisodeBtn" class="flex-1 bg-brand hover:bg-red-600 text-white py-4 rounded-xl font-black text-sm uppercase flex items-center justify-center gap-3">
-                <i class="fas fa-film"></i> Watch Episode
-            </button>
+            <div class="mb-6 pr-10">
+                <p class="text-xs font-mono text-brand tracking-wider mb-1">Member Access</p>
+                <h3 class="font-display text-2xl font-extrabold text-zinc-900 dark:text-white">Sign In</h3>
+                <p class="text-zinc-500 dark:text-zinc-400 text-sm mt-1">Save your profile preferences and watch history locally.</p>
+            </div>
+
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label for="loginName" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1.5">Display Name</label>
+                    <input type="text" id="loginName" placeholder="Your name" required
+                           class="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 focus:border-brand rounded-xl px-4 py-3 text-sm outline-none text-zinc-900 dark:text-white transition-colors">
+                </div>
+
+                <div>
+                    <label for="loginEmail" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1.5">Email (optional)</label>
+                    <input type="email" id="loginEmail" placeholder="you@example.com"
+                           class="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 focus:border-brand rounded-xl px-4 py-3 text-sm outline-none text-zinc-900 dark:text-white transition-colors">
+                </div>
+
+                <div>
+                    <label for="loginPassword" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1.5">Passcode</label>
+                    <input type="password" id="loginPassword" placeholder="Enter a passcode" required
+                           class="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 focus:border-brand rounded-xl px-4 py-3 text-sm outline-none text-zinc-900 dark:text-white transition-colors">
+                </div>
+
+                <div class="flex items-center gap-2.5 pt-1">
+                    <input type="checkbox" id="rememberMe" checked class="rounded">
+                    <label for="rememberMe" class="text-sm text-zinc-600 dark:text-zinc-400">Keep me signed in on this browser</label>
+                </div>
+
+                <button type="submit" class="w-full bg-brand hover:bg-[#e53e20] text-white font-semibold py-3.5 rounded-xl transition-colors text-sm mt-2">
+                    Continue to AnimeFrontier
+                </button>
+            </form>
         </div>
     </div>
-</div>
-<!-- Login Modal -->
-<div id="loginModal" class="fixed inset-0 z-[20000] flex items-center justify-center p-4 bg-black/90 backdrop-blur-3xl">
-    <div class="bg-white dark:bg-zinc-900 p-8 md:p-14 rounded-[3.5rem] max-w-md w-full shadow-2xl">
-        <div class="text-center mb-8">
-            <div class="w-20 h-20 mx-auto mb-4 bg-brand rounded-full flex items-center justify-center">
-                <i class="fas fa-user text-3xl text-white"></i>
-            </div>
-            <h3 class="text-3xl font-black uppercase italic dark:text-white">Welcome Back!</h3>
-            <p class="text-zinc-500 dark:text-zinc-400 text-sm mt-2">Login to continue your anime journey</p>
-        </div>
-        
-        <form id="loginForm" class="space-y-6">
-            <div>
-                <label class="block text-xs font-bold text-zinc-500 dark:text-zinc-400 mb-2 uppercase tracking-widest">Full Name</label>
-                <input type="text" id="loginName" placeholder="Enter your name" required 
-                       class="w-full bg-zinc-50 dark:bg-zinc-800 border dark:border-zinc-700 rounded-2xl px-6 py-4 outline-none focus:border-brand dark:text-white font-bold transition-all">
-            </div>
-            
-            <div>
-                <label class="block text-xs font-bold text-zinc-500 dark:text-zinc-400 mb-2 uppercase tracking-widest">Email</label>
-                <input type="email" id="loginEmail" placeholder="your@email.com" 
-                       class="w-full bg-zinc-50 dark:bg-zinc-800 border dark:border-zinc-700 rounded-2xl px-6 py-4 outline-none focus:border-brand dark:text-white font-bold transition-all">
-                <p class="text-xs text-zinc-400 mt-1">Any email format accepted</p>
-            </div>
-            
-            <div>
-                <label class="block text-xs font-bold text-zinc-500 dark:text-zinc-400 mb-2 uppercase tracking-widest">Password</label>
-                <input type="password" id="loginPassword" placeholder="Enter password" required 
-                       class="w-full bg-zinc-50 dark:bg-zinc-800 border dark:border-zinc-700 rounded-2xl px-6 py-4 outline-none focus:border-brand dark:text-white font-bold transition-all">
-            </div>
-            
-            <div class="flex items-center gap-2">
-                <input type="checkbox" id="rememberMe" class="rounded">
-                <label for="rememberMe" class="text-sm text-zinc-500 dark:text-zinc-400">Remember me</label>
-            </div>
-            
-            <button type="submit" 
-                    class="w-full bg-brand hover:bg-red-600 text-white font-black py-4 rounded-3xl shadow-2xl transition-all text-lg uppercase italic tracking-widest">
-                Login to Frontier
-            </button>
-            
-            <p class="text-center text-xs text-zinc-500">
-                By logging in, you agree to our <a href="#" class="text-brand hover:underline">Terms</a>
-            </p>
-        </form>
-        
 
+    <!-- PROFILE SETTINGS MODAL -->
+    <div id="profileSettingsModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="relative bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 p-6 sm:p-8 rounded-3xl max-w-md w-full shadow-2xl max-h-[90dvh] overflow-y-auto">
+            <button onclick="closeProfileSettings()" aria-label="Close profile settings" class="absolute top-5 right-5 w-10 h-10 rounded-xl bg-zinc-100 dark:bg-zinc-900 text-zinc-500 hover:text-brand flex items-center justify-center transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="mb-6 pr-10">
+                <p class="text-xs font-mono text-brand tracking-wider mb-1">Preferences</p>
+                <h3 class="font-display text-2xl font-extrabold text-zinc-900 dark:text-white">Profile Settings</h3>
+            </div>
+            <form id="profileSettingsForm" class="space-y-4">
+                <div>
+                    <label for="settingsName" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1.5">Display Name</label>
+                    <input type="text" id="settingsName" required class="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 focus:border-brand rounded-xl px-4 py-3 text-sm outline-none text-zinc-900 dark:text-white transition-colors">
+                </div>
+                <div>
+                    <label for="settingsEmail" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1.5">Email</label>
+                    <input type="email" id="settingsEmail" class="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 focus:border-brand rounded-xl px-4 py-3 text-sm outline-none text-zinc-900 dark:text-white transition-colors">
+                </div>
+                <div>
+                    <label for="settingsLanguage" class="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1.5">Preferred Trailer Language</label>
+                    <select id="settingsLanguage" class="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 focus:border-brand rounded-xl px-4 py-3 text-sm outline-none text-zinc-900 dark:text-white transition-colors">
+                        <option value="en">English</option>
+                        <option value="hi">Hindi</option>
+                        <option value="ja">Japanese (Original)</option>
+                    </select>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeProfileSettings()" class="flex-1 py-3 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 font-semibold text-sm">Cancel</button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-brand hover:bg-[#e53e20] text-white font-semibold text-sm transition-colors">Save Changes</button>
+                </div>
+            </form>
+        </div>
     </div>
-</div>
+
+    <!-- WATCH HISTORY MODAL -->
+    <div id="watchHistoryModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="relative bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 p-6 sm:p-8 rounded-3xl max-w-lg w-full shadow-2xl max-h-[90dvh] flex flex-col">
+            <div class="flex items-start justify-between gap-4 mb-5 shrink-0">
+                <div>
+                    <p class="text-xs font-mono text-brand tracking-wider mb-1">Activity</p>
+                    <h3 class="font-display text-2xl font-extrabold text-zinc-900 dark:text-white">Watch History</h3>
+                </div>
+                <button onclick="closeWatchHistory()" aria-label="Close watch history" class="w-10 h-10 rounded-xl bg-zinc-100 dark:bg-zinc-900 text-zinc-500 hover:text-brand flex items-center justify-center transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="watchHistoryList" class="flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-1"></div>
+            <div class="pt-4 mt-4 border-t border-zinc-200 dark:border-zinc-800 flex justify-between items-center gap-3 shrink-0">
+                <button onclick="clearWatchHistory()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors">
+                    Clear History
+                </button>
+                <button onclick="closeWatchHistory()" class="px-5 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white text-xs font-semibold">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHARACTER DETAIL MODAL -->
+    <div id="characterDetailModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="relative bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 p-6 sm:p-8 rounded-3xl max-w-2xl w-full shadow-2xl max-h-[90dvh] overflow-y-auto">
+            <button onclick="closeCharacterDetail()" aria-label="Close character details" class="absolute top-5 right-5 w-10 h-10 rounded-xl bg-zinc-100 dark:bg-zinc-900 text-zinc-500 hover:text-brand flex items-center justify-center transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+            <div id="characterDetailContent"></div>
+        </div>
+    </div>
 
     <script src="script.js"></script>
 </body>
