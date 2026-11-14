@@ -2,7 +2,6 @@
 
 const JIKAN_API = "https://api.jikan.moe/v4";
 const ANILIST_API = "https://graphql.anilist.co";
-const YT_KEY = "AIzaSyBi_9l5045EYukE514iRzDzuyP9kleIunE";
 
 let currentUser = null;
 let heroSlides = [];
@@ -31,6 +30,7 @@ try {
 const animeCache = new Map();
 const animeDetailsCache = new Map();
 const anilistIdMap = new Map();
+const seasonChainCache = new Map();
 let jikanCooldownUntil = 0;
 let currentAnimeId = null;
 let currentAnimeTitle = "";
@@ -398,6 +398,19 @@ function initializeUserSystem() {
 
 // ==================== UNIFIED ANIME API LAYER (JIKAN + ANILIST FALLBACK) ====================
 
+const ANILIST_RELATION_NODE_FIELDS = `
+    id
+    idMal
+    type
+    format
+    title { romaji english native }
+    episodes
+    status
+    seasonYear
+    startDate { year month day }
+    nextAiringEpisode { episode }
+`;
+
 const ANILIST_MEDIA_FIELDS = `
     id
     idMal
@@ -416,6 +429,7 @@ const ANILIST_MEDIA_FIELDS = `
     description(asHtml: false)
     seasonYear
     startDate { year }
+    nextAiringEpisode { episode airingAt }
     trailer { id site }
     rankings { rank type allTime }
 `;
@@ -451,6 +465,14 @@ const ANILIST_DETAIL_FIELDS = `
         site
         url
         type
+    }
+    relations {
+        edges {
+            relationType
+            node {
+                ${ANILIST_RELATION_NODE_FIELDS}
+            }
+        }
     }
 `;
 
@@ -546,6 +568,9 @@ function mapAniListMedia(media, isDetail = false) {
         };
     }).sort((a, b) => a.episode - b.episode);
 
+    const nextEp = Number(media.nextAiringEpisode?.episode || 0);
+    const airedEpisodes = nextEp > 1 ? nextEp - 1 : null;
+
     const mapped = {
         mal_id: malId,
         anilist_id: media.id,
@@ -561,15 +586,19 @@ function mapAniListMedia(media, isDetail = false) {
         banner_image: media.bannerImage || media.coverImage?.extraLarge || media.coverImage?.large || '',
         score,
         type: formatMap[media.format] || media.format || 'TV',
+        raw_format: media.format || 'TV',
         episodes: media.episodes || null,
+        aired_episodes: airedEpisodes,
         duration: media.duration ? `${media.duration} min/ep` : 'N/A',
         status: media.status ? media.status.replace(/_/g, ' ') : 'Unknown',
+        raw_status: media.status || '',
         genres: (media.genres || []).map((name) => ({ name })),
         synopsis: cleanDescriptionText(media.description),
         rank: ratedRank,
         popularity: popRank,
         members: media.popularity || 0,
         year: media.seasonYear || media.startDate?.year || null,
+        start_date: media.startDate || null,
         trailer: (media.trailer?.site === 'youtube' && media.trailer?.id)
             ? {
                 youtube_id: media.trailer.id,
@@ -579,6 +608,7 @@ function mapAniListMedia(media, isDetail = false) {
         _characters: characters,
         _episodes: streamingEps,
         _streaming_links: (media.externalLinks || []).filter((link) => link && link.url && link.type === 'STREAMING'),
+        _relations: media.relations?.edges || [],
         _full: Boolean(isDetail || media.characters)
     };
 
@@ -764,11 +794,140 @@ async function fetchAniListMediaDetails(numId) {
     return mapped;
 }
 
+async function fetchAniListSeasonChain(animeId, animeInfo = null) {
+    const numId = Number(animeId);
+    if (seasonChainCache.has(numId)) {
+        return seasonChainCache.get(numId);
+    }
+    const typeLower = (animeInfo?.type || '').toLowerCase();
+    if (typeLower === 'movie') {
+        return null;
+    }
+
+    const CHAIN_FIELDS = `
+        ${ANILIST_RELATION_NODE_FIELDS}
+        relations {
+            edges {
+                relationType
+                node {
+                    ${ANILIST_RELATION_NODE_FIELDS}
+                }
+            }
+        }
+    `;
+
+    try {
+        let root = null;
+        if (animeInfo?.anilist_id && Array.isArray(animeInfo?._relations)) {
+            root = {
+                id: animeInfo.anilist_id,
+                idMal: animeInfo.mal_id,
+                type: 'ANIME',
+                format: animeInfo.raw_format || (typeLower === 'ona' ? 'ONA' : 'TV'),
+                title: {
+                    english: animeInfo.title_english || animeInfo.title,
+                    romaji: animeInfo.title,
+                    native: animeInfo.title_japanese
+                },
+                episodes: animeInfo.episodes || null,
+                status: animeInfo.raw_status || '',
+                seasonYear: animeInfo.year || null,
+                startDate: animeInfo.start_date || { year: animeInfo.year || null },
+                nextAiringEpisode: animeInfo.aired_episodes ? { episode: animeInfo.aired_episodes + 1 } : null,
+                relations: { edges: animeInfo._relations }
+            };
+        } else {
+            const alId = animeInfo?.anilist_id || anilistIdMap.get(numId);
+            if (alId) {
+                const d = await fetchAniList(`query($id: Int) { Media(id: $id, type: ANIME) { ${CHAIN_FIELDS} } }`, { id: alId });
+                root = d?.Media || null;
+            }
+            if (!root) {
+                const d = await fetchAniList(`query($idMal: Int) { Media(idMal: $idMal, type: ANIME) { ${CHAIN_FIELDS} } }`, { idMal: numId });
+                root = d?.Media || null;
+            }
+            if (!root) {
+                const d = await fetchAniList(`query($id: Int) { Media(id: $id, type: ANIME) { ${CHAIN_FIELDS} } }`, { id: numId });
+                root = d?.Media || null;
+            }
+        }
+
+        if (!root) return null;
+        if (root.format === 'MOVIE') return null;
+
+        const allowedFormats = root.format === 'ONA'
+            ? new Set(['ONA', 'TV', 'TV_SHORT'])
+            : (['TV', 'TV_SHORT'].includes(root.format) ? new Set(['TV', 'TV_SHORT']) : new Set([root.format]));
+
+        const byId = new Map([[root.id, root]]);
+        const visited = new Set([root.id]);
+        let frontier = [root];
+
+        for (let depth = 0; depth < 10 && frontier.length > 0 && byId.size < 20; depth++) {
+            const nextIds = new Set();
+            for (const mediaNode of frontier) {
+                for (const edge of (mediaNode.relations?.edges || [])) {
+                    const relType = edge?.relationType;
+                    const target = edge?.node;
+                    if (!target || target.type !== 'ANIME') continue;
+                    if (relType !== 'PREQUEL' && relType !== 'SEQUEL') continue;
+                    if (!allowedFormats.has(target.format)) continue;
+                    if (!visited.has(target.id)) {
+                        visited.add(target.id);
+                        nextIds.add(target.id);
+                    }
+                }
+            }
+            if (nextIds.size === 0) break;
+            const d = await fetchAniList(
+                `query($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { ${CHAIN_FIELDS} } } }`,
+                { ids: [...nextIds] }
+            );
+            frontier = d?.Page?.media || [];
+            frontier.forEach((m) => {
+                if (m?.id) byId.set(m.id, m);
+            });
+        }
+
+        const chain = [...byId.values()].sort((a, b) => {
+            const aNotReleased = a.status === 'NOT_YET_RELEASED' ? 1 : 0;
+            const bNotReleased = b.status === 'NOT_YET_RELEASED' ? 1 : 0;
+            if (aNotReleased !== bNotReleased) return aNotReleased - bNotReleased;
+            const da = (a.startDate?.year || a.seasonYear || 9999) * 10000
+                + (a.startDate?.month || 12) * 100
+                + (a.startDate?.day || 31);
+            const db = (b.startDate?.year || b.seasonYear || 9999) * 10000
+                + (b.startDate?.month || 12) * 100
+                + (b.startDate?.day || 31);
+            return da - db || a.id - b.id;
+        });
+
+        seasonChainCache.set(numId, chain);
+        chain.forEach((m) => {
+            if (m.idMal) {
+                anilistIdMap.set(Number(m.idMal), Number(m.id));
+                seasonChainCache.set(Number(m.idMal), chain);
+            }
+            anilistIdMap.set(Number(m.id), Number(m.id));
+            seasonChainCache.set(Number(m.id), chain);
+        });
+        return chain;
+    } catch (e) {
+        console.warn(`Season chain lookup failed for ${numId}:`, e.message);
+        return null;
+    }
+}
+
 async function fetchAnimeDetails(animeId) {
     const numId = Number(animeId);
     const cached = animeDetailsCache.get(numId);
     if (cached && cached._full) {
         return cached;
+    }
+
+    const aniDetails = await fetchAniListMediaDetails(numId).catch(() => null);
+    if (aniDetails) {
+        return aniDetails;
     }
 
     try {
@@ -780,12 +939,7 @@ async function fetchAnimeDetails(animeId) {
             return merged;
         }
     } catch (e) {
-        console.warn(`Jikan anime/${numId} failed, falling back to AniList:`, e.message);
-    }
-
-    const aniDetails = await fetchAniListMediaDetails(numId);
-    if (aniDetails) {
-        return aniDetails;
+        console.warn(`Jikan anime/${numId} failed:`, e.message);
     }
 
     const allFallbacks = [...getFallbackTrending(), ...getFallbackSeries(), ...getSampleMovies()];
@@ -891,24 +1045,21 @@ async function searchOfficialAnimeTrailer(title, animeId = null) {
     for (const query of animeQueries) {
         try {
             const res = await fetchWithTimeout(
-                `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=6&q=${encodeURIComponent(query)}&key=${YT_KEY}`,
+                `/api/trailer?q=${encodeURIComponent(query)}`,
                 {},
-                4500
+                5500
             );
+            if (res.status === 503) {
+                break;
+            }
             if (!res.ok) continue;
             const data = await res.json();
-            if (data.items && data.items.length > 0) {
-                const official = data.items.find((item) => {
-                    const t = item.snippet.title.toLowerCase();
-                    return t.includes('official') || t.includes('trailer') || t.includes('pv');
-                }) || data.items[0];
-                if (official?.id?.videoId) {
-                    return {
-                        videoId: official.id.videoId,
-                        title: official.snippet.title,
-                        isOfficial: true
-                    };
-                }
+            if (data?.videoId) {
+                return {
+                    videoId: data.videoId,
+                    title: data.title || `${title} Official Trailer`,
+                    isOfficial: true
+                };
             }
         } catch {
             continue;
@@ -1107,40 +1258,11 @@ function resetHeroAutoSlide() {
 
 // ==================== ANIME DETAILS OVERLAY ====================
 
-let currentDetailSeasons = [];
-let currentDetailAnimeId = null;
-let currentDetailAnimeTitle = '';
-let currentDetailPoster = '';
-let currentDetailPrimaryStream = '';
-
 async function openAnimeDetails(animeId, title) {
     currentAnimeId = animeId;
     currentAnimeTitle = title;
     closeSelector();
     setTimeout(() => openInfoPage(animeId, title), 160);
-}
-
-function generateEpisodeTitle(animeTitle, episodeNum) {
-    const cleanAnime = String(animeTitle || '').split(' - ')[0].trim();
-    const episodeTitles = {
-        'Demon Slayer': [
-            'Cruelty', 'Trainer Sakonji Urokodaki', 'Sabito and Makomo', 'Final Selection',
-            'My Own Steel', 'Swordsman Accompanying a Demon', 'Muzan Kibutsuji', 'The Smell of Enchanting Blood',
-            'Temari Demon and Arrow Demon', 'Together Forever', 'Tsuzumi Mansion', 'The Boar Bares Its Fangs'
-        ],
-        'Jujutsu Kaisen': [
-            'Ryomen Sukuna', 'For Myself', 'Girl of Steel', 'Curse Womb Must Die',
-            'Curse Womb Must Die II', 'After Rain', 'Assault', 'Boredom'
-        ],
-        'Naruto': [
-            'Enter: Naruto Uzumaki!', 'My Name Is Konohamaru!', 'Sasuke and Sakura: Friends or Foes?',
-            'Pass or Fail: Survival Test', 'You Failed! Kakashi\'s Final Decision'
-        ]
-    };
-
-    const titles = episodeTitles[cleanAnime];
-    if (titles && titles[episodeNum - 1]) return titles[episodeNum - 1];
-    return `Episode ${episodeNum}`;
 }
 
 function getStreamingLinksForAnime(animeInfo, displayTitle, animeId) {
@@ -1195,130 +1317,142 @@ function getStreamingLinksForAnime(animeInfo, displayTitle, animeId) {
     return links;
 }
 
-function buildDetailSeasons(animeInfo, episodeList, displayTitle, posterImg) {
-    const isMovie = (animeInfo.type || '').toLowerCase() === 'movie';
-    const perSeason = 12;
-    const seasons = [];
-
-    if (isMovie) {
-        seasons.push({
-            number: 1,
-            label: 'Feature Film',
-            episodeCount: animeInfo.episodes || 1,
-            startEpisode: 1,
-            endEpisode: animeInfo.episodes || 1,
-            episodes: [{
-                episode: 1,
-                title: displayTitle,
-                image: posterImg
-            }]
-        });
-        return seasons;
-    }
-
-    const normalizedRaw = (episodeList || []).map((ep, idx) => ({
-        episode: Number(ep.episode || idx + 1),
-        title: cleanEpisodeTitle(ep.title || generateEpisodeTitle(displayTitle, idx + 1)),
-        image: getEpisodeImage(ep, posterImg)
-    }));
-
-    const declaredTotal = Number(animeInfo.episodes || 0);
-    const effectiveTotal = Math.max(normalizedRaw.length, declaredTotal);
-
-    if (normalizedRaw.length > 0 && normalizedRaw.length >= declaredTotal) {
-        const totalSeasons = Math.max(1, Math.ceil(normalizedRaw.length / perSeason));
-        for (let s = 1; s <= totalSeasons; s++) {
-            const slice = normalizedRaw.slice((s - 1) * perSeason, s * perSeason);
-            seasons.push({
-                number: s,
-                label: `Season ${s}`,
-                episodeCount: slice.length,
-                startEpisode: slice[0]?.episode || ((s - 1) * perSeason + 1),
-                endEpisode: slice[slice.length - 1]?.episode || (s * perSeason),
-                episodes: slice
-            });
-        }
-        return seasons;
-    }
-
-    const fallbackCount = effectiveTotal > 0 ? Math.min(effectiveTotal, 120) : 12;
-    const totalSeasons = Math.max(1, Math.ceil(fallbackCount / perSeason));
-    for (let s = 1; s <= totalSeasons; s++) {
-        const start = (s - 1) * perSeason + 1;
-        const end = Math.min(s * perSeason, fallbackCount);
-        const eps = [];
-        for (let epNum = start; epNum <= end; epNum++) {
-            const existing = normalizedRaw.find((e) => e.episode === epNum);
-            eps.push(existing || {
-                episode: epNum,
-                title: generateEpisodeTitle(displayTitle, epNum),
-                image: posterImg
-            });
-        }
-        seasons.push({
-            number: s,
-            label: `Season ${s}`,
-            episodeCount: eps.length,
-            startEpisode: start,
-            endEpisode: end,
-            episodes: eps
-        });
-    }
-    return seasons;
+function formatSeasonStatusText(rawStatus, isOngoing = false) {
+    const s = String(rawStatus || '').toUpperCase();
+    if (s === 'RELEASING' || isOngoing) return 'Ongoing';
+    if (s === 'NOT_YET_RELEASED' || s === 'NOT YET RELEASED') return 'Upcoming';
+    if (s === 'CANCELLED') return 'Cancelled';
+    if (s === 'HIATUS') return 'Hiatus';
+    return 'Finished';
 }
 
-function selectDetailSeason(seasonNumber) {
-    const season = currentDetailSeasons.find((s) => Number(s.number) === Number(seasonNumber)) || currentDetailSeasons[0];
-    if (!season) return;
+function buildDetailSeasons(animeInfo, episodeList, seasonChain = null) {
+    const isMovie = (animeInfo.type || '').toLowerCase() === 'movie';
+    const displayTitle = getEnglishTitle(animeInfo);
 
-    document.querySelectorAll('.season-nav-btn').forEach((btn) => {
-        const isActive = Number(btn.getAttribute('data-season')) === Number(season.number);
-        btn.classList.toggle('active', isActive);
-        if (!isActive) {
-            btn.classList.add('bg-white', 'dark:bg-cardBg', 'text-zinc-700', 'dark:text-zinc-300');
-        } else {
-            btn.classList.remove('bg-white', 'dark:bg-cardBg', 'text-zinc-700', 'dark:text-zinc-300');
-        }
-    });
+    if (isMovie) {
+        const movieEpCount = Number(animeInfo.episodes || 1) || 1;
+        return [{
+            number: 1,
+            label: 'Feature Film',
+            title: displayTitle,
+            episodeCount: movieEpCount,
+            episodeDisplay: String(movieEpCount),
+            episodeUnit: movieEpCount === 1 ? 'Movie' : 'Parts',
+            metaText: animeInfo.year ? `${animeInfo.year} · Feature Film` : 'Full-length anime movie',
+            isCurrent: true,
+            isOngoing: false,
+            status: animeInfo.raw_status || animeInfo.status || 'FINISHED',
+            malId: animeInfo.mal_id
+        }];
+    }
 
-    const container = document.getElementById('detailSeasonEpisodes');
-    if (!container) return;
+    if (Array.isArray(seasonChain) && seasonChain.length > 0) {
+        return seasonChain.map((entry, idx) => {
+            const rawStatus = entry.status || 'FINISHED';
+            const declaredEps = Number(entry.episodes || 0);
+            const nextEp = Number(entry.nextAiringEpisode?.episode || 0);
+            const airedEps = nextEp > 1 ? nextEp - 1 : 0;
+            const isCurrent = (
+                (animeInfo.anilist_id && Number(entry.id) === Number(animeInfo.anilist_id))
+                || (animeInfo.mal_id && Number(entry.idMal) === Number(animeInfo.mal_id))
+            );
+            const listedEps = isCurrent && Array.isArray(episodeList) ? episodeList.length : 0;
 
-    container.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-zinc-200 dark:border-zinc-800">
-            <div>
-                <h3 class="font-display text-lg font-bold text-zinc-900 dark:text-white">${escapeHtml(season.label)}</h3>
-                <p class="text-xs font-mono text-zinc-500 dark:text-zinc-400 tabular-nums">
-                    ${season.episodeCount === 1 && season.label === 'Feature Film'
-                        ? 'Full length movie'
-                        : `Episodes ${season.startEpisode}–${season.endEpisode} (${season.episodeCount} episodes)`}
-                </p>
-            </div>
-        </div>
-        <div class="grid sm:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1">
-            ${season.episodes.map((ep) => `
-                <div class="episode-item bg-zinc-50 dark:bg-zinc-900/70">
-                    <div class="relative w-16 h-12 rounded-lg overflow-hidden shrink-0 bg-zinc-800">
-                        <img src="${escapeHtml(ep.image || currentDetailPoster)}"
-                             alt="Episode ${ep.episode}"
-                             referrerpolicy="no-referrer"
-                             onerror="this.src='${escapeHtml(currentDetailPoster)}'"
-                             class="w-full h-full object-cover">
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <p class="text-[11px] font-mono text-brand font-semibold tabular-nums">Episode ${ep.episode}</p>
-                        <p class="text-xs sm:text-sm font-semibold text-zinc-900 dark:text-white truncate">${escapeHtml(ep.title)}</p>
-                    </div>
-                    <a href="${escapeHtml(currentDetailPrimaryStream)}"
-                       target="_blank" rel="noopener noreferrer"
-                       title="Watch on streaming site"
-                       class="px-3 py-1.5 rounded-lg bg-brand/10 hover:bg-brand text-brand hover:text-white text-xs font-semibold shrink-0 transition-colors">
-                        Stream
-                    </a>
-                </div>
-            `).join('')}
-        </div>
-    `;
+            let episodeCount = 0;
+            let episodeDisplay = 'TBA';
+            let episodeUnit = 'Episodes';
+            let isOngoing = rawStatus === 'RELEASING';
+
+            if (declaredEps > 0) {
+                episodeCount = declaredEps;
+                episodeDisplay = String(declaredEps);
+                episodeUnit = declaredEps === 1 ? 'Episode' : 'Episodes';
+            } else if (airedEps > 0) {
+                episodeCount = airedEps;
+                episodeDisplay = `${airedEps}+`;
+                episodeUnit = 'Aired';
+                isOngoing = true;
+            } else if (rawStatus === 'NOT_YET_RELEASED') {
+                episodeCount = 0;
+                episodeDisplay = 'TBA';
+                episodeUnit = 'Upcoming';
+            } else if (listedEps > 0) {
+                episodeCount = listedEps;
+                episodeDisplay = String(listedEps);
+                episodeUnit = listedEps === 1 ? 'Episode' : 'Episodes';
+            } else {
+                episodeCount = 0;
+                episodeDisplay = 'TBA';
+                episodeUnit = 'Episodes';
+            }
+
+            const seasonTitle = entry.title?.english || entry.title?.romaji || `Season ${idx + 1}`;
+            const year = entry.seasonYear || entry.startDate?.year || null;
+            const statusLabel = formatSeasonStatusText(rawStatus, isOngoing);
+            const partialAirNote = (declaredEps > 0 && isOngoing && airedEps > 0 && airedEps < declaredEps)
+                ? `${airedEps}/${declaredEps} aired`
+                : null;
+            const metaText = [year ? String(year) : null, statusLabel, partialAirNote].filter(Boolean).join(' · ');
+
+            return {
+                number: idx + 1,
+                label: seasonChain.length === 1 ? 'Season 1' : `Season ${idx + 1}`,
+                title: seasonTitle,
+                episodeCount,
+                episodeDisplay,
+                episodeUnit,
+                metaText,
+                isCurrent,
+                isOngoing,
+                status: rawStatus,
+                malId: entry.idMal || entry.id
+            };
+        });
+    }
+
+    const declaredTotal = Number(animeInfo.episodes || 0);
+    const airedTotal = Number(animeInfo.aired_episodes || 0);
+    const listedTotal = Array.isArray(episodeList) ? episodeList.length : 0;
+    const rawStatus = animeInfo.raw_status || animeInfo.status || '';
+    const isOngoing = String(rawStatus).toUpperCase() === 'RELEASING' || String(rawStatus).toLowerCase().includes('airing');
+
+    let episodeCount = 0;
+    let episodeDisplay = 'TBA';
+    let episodeUnit = 'Episodes';
+
+    if (declaredTotal > 0) {
+        episodeCount = declaredTotal;
+        episodeDisplay = String(declaredTotal);
+        episodeUnit = declaredTotal === 1 ? 'Episode' : 'Episodes';
+    } else if (airedTotal > 0) {
+        episodeCount = airedTotal;
+        episodeDisplay = `${airedTotal}+`;
+        episodeUnit = 'Aired';
+    } else if (listedTotal > 0) {
+        episodeCount = listedTotal;
+        episodeDisplay = String(listedTotal);
+        episodeUnit = listedTotal === 1 ? 'Episode' : 'Episodes';
+    }
+
+    const metaText = [
+        animeInfo.year ? String(animeInfo.year) : null,
+        formatSeasonStatusText(rawStatus, isOngoing)
+    ].filter(Boolean).join(' · ');
+
+    return [{
+        number: 1,
+        label: 'Season 1',
+        title: displayTitle,
+        episodeCount,
+        episodeDisplay,
+        episodeUnit,
+        metaText,
+        isCurrent: true,
+        isOngoing,
+        status: rawStatus,
+        malId: animeInfo.mal_id
+    }];
 }
 
 async function openInfoPage(animeId, title) {
@@ -1342,9 +1476,11 @@ async function openInfoPage(animeId, title) {
 
     try {
         const animeInfo = await fetchAnimeDetails(animeId);
-        const [characters, episodeList] = await Promise.all([
+        const needsEpisodeFallback = !animeInfo.episodes && !animeInfo.aired_episodes && !(animeInfo._episodes?.length > 0);
+        const [characters, episodeList, seasonChain] = await Promise.all([
             fetchAnimeCharacters(animeId).catch(() => []),
-            fetchAnimeEpisodes(animeId).catch(() => [])
+            needsEpisodeFallback ? fetchAnimeEpisodes(animeId).catch(() => []) : Promise.resolve(animeInfo._episodes || []),
+            fetchAniListSeasonChain(animeId, animeInfo).catch(() => null)
         ]);
         currentInfoCharacters = characters || [];
 
@@ -1358,15 +1494,16 @@ async function openInfoPage(animeId, title) {
         const isInWatchlist = watchlist.some((w) => Number(w.id) === Number(animeId));
 
         const streamingLinks = getStreamingLinksForAnime(animeInfo, displayTitle, animeId);
-        const seasons = buildDetailSeasons(animeInfo, episodeList, displayTitle, posterImg);
+        const seasons = buildDetailSeasons(animeInfo, episodeList, seasonChain);
         const isMovie = (animeInfo.type || '').toLowerCase() === 'movie';
-        const totalEpisodesCount = animeInfo.episodes || episodeList.length || seasons.reduce((sum, s) => sum + s.episodeCount, 0);
-
-        currentDetailSeasons = seasons;
-        currentDetailAnimeId = animeId;
-        currentDetailAnimeTitle = displayTitle;
-        currentDetailPoster = posterImg;
-        currentDetailPrimaryStream = streamingLinks[0]?.url || `https://www.crunchyroll.com/search?q=${encodeURIComponent(displayTitle)}`;
+        const releasedSeasons = seasons.filter((s) => s.status !== 'NOT_YET_RELEASED');
+        const seasonCount = isMovie ? 1 : (releasedSeasons.length || seasons.length);
+        const totalKnownEpisodes = seasons.reduce((sum, s) => sum + (s.episodeCount || 0), 0);
+        const hasOngoingSeason = seasons.some((s) => s.isOngoing || s.status === 'RELEASING');
+        const totalEpisodesLabel = totalKnownEpisodes > 0
+            ? `${totalKnownEpisodes}${hasOngoingSeason ? '+' : ''}`
+            : 'TBA';
+        const totalEpisodesSuffix = totalKnownEpisodes === 1 ? 'Episode' : 'Episodes';
 
         recordWatchHistory({ id: animeId, title: displayTitle, img: posterImg, action: 'Viewed Details' });
 
@@ -1386,9 +1523,9 @@ async function openInfoPage(animeId, title) {
                             <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-zinc-500 dark:text-zinc-400 mb-2">
                                 <span class="text-brand font-semibold">${escapeHtml(animeInfo.type || 'TV')}</span>
                                 <span aria-hidden="true">·</span>
-                                <span class="tabular-nums">${isMovie ? '1 Movie' : `${seasons.length} ${seasons.length === 1 ? 'Season' : 'Seasons'}`}</span>
+                                <span class="tabular-nums">${isMovie ? '1 Movie' : `${seasonCount} ${seasonCount === 1 ? 'Season' : 'Seasons'}`}</span>
                                 <span aria-hidden="true">·</span>
-                                <span class="tabular-nums">${escapeHtml(String(totalEpisodesCount || '?'))} ${totalEpisodesCount === 1 ? 'Episode' : 'Episodes'}</span>
+                                <span class="tabular-nums">${totalEpisodesLabel === 'TBA' ? 'Episodes TBA' : `${escapeHtml(totalEpisodesLabel)} ${totalEpisodesSuffix}`}</span>
                                 <span aria-hidden="true">·</span>
                                 <span>${escapeHtml(animeInfo.status || 'Unknown')}</span>
                                 ${animeInfo.year ? `<span aria-hidden="true">·</span><span class="tabular-nums">${escapeHtml(String(animeInfo.year))}</span>` : ''}
@@ -1427,11 +1564,11 @@ async function openInfoPage(animeId, title) {
                             </div>
                             <div class="p-3.5 rounded-xl bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800">
                                 <p class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 uppercase">Seasons</p>
-                                <p class="font-mono tabular-nums text-xl font-bold text-zinc-900 dark:text-white mt-0.5">${isMovie ? 'Movie' : seasons.length}</p>
+                                <p class="font-mono tabular-nums text-xl font-bold text-zinc-900 dark:text-white mt-0.5">${isMovie ? 'Movie' : seasonCount}</p>
                             </div>
                             <div class="p-3.5 rounded-xl bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800">
-                                <p class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 uppercase">Episodes</p>
-                                <p class="font-mono tabular-nums text-xl font-bold text-zinc-900 dark:text-white mt-0.5">${escapeHtml(String(totalEpisodesCount || 'N/A'))}</p>
+                                <p class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 uppercase">Total Episodes</p>
+                                <p class="font-mono tabular-nums text-xl font-bold text-zinc-900 dark:text-white mt-0.5">${escapeHtml(totalEpisodesLabel)}</p>
                             </div>
                             <div class="p-3.5 rounded-xl bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800">
                                 <p class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 uppercase">Rank · Members</p>
@@ -1467,27 +1604,40 @@ async function openInfoPage(animeId, title) {
                     </div>
                 </div>
 
-                <!-- SEASONS & EPISODES RIGHT INSIDE DETAILS PAGE -->
+                <!-- SEASONS & EPISODES COUNT SUMMARY (NO INDIVIDUAL EPISODE TILES) -->
                 <div>
                     <div class="flex flex-wrap items-baseline justify-between gap-3 mb-4">
                         <h2 class="font-display text-2xl font-bold text-zinc-900 dark:text-white">Seasons &amp; Episodes</h2>
                         <span class="text-xs font-mono text-zinc-500 dark:text-zinc-400 tabular-nums">
-                            ${isMovie ? 'Feature Film' : `${seasons.length} ${seasons.length === 1 ? 'Season' : 'Seasons'}`} · ${escapeHtml(String(totalEpisodesCount || '?'))} Episodes${animeInfo.duration && animeInfo.duration !== 'N/A' ? ` · ${escapeHtml(animeInfo.duration)}` : ''}
+                            ${isMovie ? 'Feature Film' : `${seasonCount} ${seasonCount === 1 ? 'Season' : 'Seasons'}`} · ${totalEpisodesLabel === 'TBA' ? 'Episodes TBA' : `${escapeHtml(totalEpisodesLabel)} ${totalEpisodesSuffix}`}${animeInfo.duration && animeInfo.duration !== 'N/A' ? ` · ${escapeHtml(animeInfo.duration)}` : ''}
                         </span>
                     </div>
 
-                    <div class="flex flex-wrap gap-2 mb-4">
-                        ${seasons.map((season, idx) => `
-                            <button type="button"
-                                    onclick="selectDetailSeason(${season.number})"
-                                    data-season="${season.number}"
-                                    class="season-nav-btn px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold transition-colors whitespace-nowrap ${idx === 0 ? 'active' : 'bg-white dark:bg-cardBg text-zinc-700 dark:text-zinc-300 hover:border-brand'}">
-                                ${escapeHtml(season.label)} · ${season.episodeCount} ${season.episodeCount === 1 ? 'ep' : 'eps'}
-                            </button>
-                        `).join('')}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${seasons.map((season) => {
+                            const canSwitch = !season.isCurrent && season.malId;
+                            const tag = canSwitch ? 'button' : 'div';
+                            const attrs = canSwitch
+                                ? `type="button" onclick="openInfoPage(${Number(season.malId)}, '${escapeAttrArg(season.title)}')" class="text-left bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 hover:border-brand rounded-2xl p-5 flex items-center justify-between gap-4 transition-colors"`
+                                : `class="bg-white dark:bg-cardBg border ${season.isCurrent && seasons.length > 1 ? 'border-brand/60' : 'border-zinc-200 dark:border-zinc-800'} rounded-2xl p-5 flex items-center justify-between gap-4"`;
+                            return `
+                                <${tag} ${attrs}>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-[11px] font-mono uppercase tracking-wider text-brand font-semibold">${escapeHtml(season.label)}</span>
+                                            ${season.isCurrent && seasons.length > 1 ? `<span class="text-[10px] font-mono uppercase text-zinc-500 dark:text-zinc-400">· Viewing</span>` : ''}
+                                        </div>
+                                        <p class="font-display font-bold text-base text-zinc-900 dark:text-white truncate mt-0.5">${escapeHtml(season.title)}</p>
+                                        <p class="text-xs font-mono text-zinc-500 dark:text-zinc-400 mt-1 tabular-nums truncate">${escapeHtml(season.metaText)}</p>
+                                    </div>
+                                    <div class="px-3.5 py-2 rounded-xl bg-brand/10 border border-brand/20 text-right shrink-0">
+                                        <span class="font-mono tabular-nums text-base font-bold text-brand block leading-none">${escapeHtml(season.episodeDisplay)}</span>
+                                        <span class="text-[10px] font-mono uppercase text-zinc-500 dark:text-zinc-400">${escapeHtml(season.episodeUnit)}</span>
+                                    </div>
+                                </${tag}>
+                            `;
+                        }).join('')}
                     </div>
-
-                    <div id="detailSeasonEpisodes" class="bg-white dark:bg-cardBg border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5"></div>
                 </div>
 
                 <div>
@@ -1525,8 +1675,6 @@ async function openInfoPage(animeId, title) {
                 </div>
             </div>
         `;
-
-        selectDetailSeason(seasons[0]?.number || 1);
     } catch {
         content.innerHTML = `
             <div class="text-center py-20 bg-white dark:bg-cardBg rounded-2xl border border-zinc-200 dark:border-zinc-800">
@@ -2036,7 +2184,9 @@ function createAnimeCard(anime) {
     const ratingClass = scoreNum >= 8.5 ? 'excellent' : (scoreNum >= 7.5 ? 'good' : 'average');
     const imageUrl = anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url || getFallbackPosterSvg(title);
     const format = anime.type || 'TV';
-    const episodesText = anime.episodes ? `${anime.episodes} ep` : '';
+    const episodesText = anime.episodes
+        ? `${anime.episodes} ep`
+        : (anime.aired_episodes ? `${anime.aired_episodes}+ ep` : (anime.raw_status === 'RELEASING' ? 'Ongoing' : ''));
     const metaText = [format, episodesText].filter(Boolean).join(' · ');
 
     return `
@@ -2312,20 +2462,46 @@ async function askAI(retryPrompt = null) {
 function initContactForm() {
     const form = document.getElementById('tgContactForm');
     if (!form) return;
-    form.onsubmit = (e) => {
+    form.onsubmit = async (e) => {
         e.preventDefault();
         const name = document.getElementById('formName')?.value.trim();
         const email = document.getElementById('formEmail')?.value.trim();
         const msg = document.getElementById('formMessage')?.value.trim();
+        const submitBtn = document.getElementById('formSubmitBtn');
         if (!name || !email || !msg) {
             showToast('Please fill out all fields.', false);
             return;
         }
-        const inquiries = JSON.parse(localStorage.getItem('frontier_inquiries') || '[]');
-        inquiries.unshift({ name, email, msg, submittedAt: new Date().toISOString() });
-        localStorage.setItem('frontier_inquiries', JSON.stringify(inquiries.slice(0, 20)));
-        form.reset();
-        showToast('Message received! Thank you for reaching out.', true);
+
+        const originalHtml = submitBtn ? submitBtn.innerHTML : '';
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span>Sending...</span><i class="fas fa-spinner fa-spin text-xs"></i>';
+        }
+
+        try {
+            const res = await fetch('/api/support', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, message: msg })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data.error || 'Could not send message to Telegram.');
+            }
+            const inquiries = JSON.parse(localStorage.getItem('frontier_inquiries') || '[]');
+            inquiries.unshift({ name, email, msg, submittedAt: new Date().toISOString() });
+            localStorage.setItem('frontier_inquiries', JSON.stringify(inquiries.slice(0, 20)));
+            form.reset();
+            showToast('Message sent to Telegram support!', true);
+        } catch (err) {
+            showToast(err?.message || 'Failed to send support message.', false);
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalHtml;
+            }
+        }
     };
 }
 
@@ -2478,7 +2654,9 @@ function getFallbackSeries() {
             images: { jpg: { large_image_url: "https://cdn.myanimelist.net/images/anime/6/73245.jpg" } },
             score: 8.7,
             type: "TV",
-            episodes: 1100
+            episodes: null,
+            aired_episodes: 1180,
+            raw_status: "RELEASING"
         },
         {
             mal_id: 16498,
@@ -2487,7 +2665,7 @@ function getFallbackSeries() {
             images: { jpg: { large_image_url: "https://cdn.myanimelist.net/images/anime/10/47347.jpg" } },
             score: 8.5,
             type: "TV",
-            episodes: 75
+            episodes: 25
         },
         {
             mal_id: 11061,
@@ -2505,7 +2683,7 @@ function getFallbackSeries() {
             images: { jpg: { large_image_url: "https://cdn.myanimelist.net/images/anime/10/78745.jpg" } },
             score: 8.0,
             type: "TV",
-            episodes: 138
+            episodes: 13
         },
         {
             mal_id: 20,

@@ -541,28 +541,6 @@
   }
 }
 
-/* Inline Season Tabs & Episode Cards inside Info Overlay */
-.season-nav-btn.active {
-  background: #ff4b2b;
-  color: #ffffff;
-  border-color: #ff4b2b;
-}
-
-.episode-item {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 0.75rem 1rem;
-  border-radius: 1rem;
-  border: 1px solid rgba(113, 113, 122, 0.2);
-  transition: border-color 0.18s ease, transform 0.18s ease;
-}
-
-.episode-item:hover {
-  border-color: rgba(255, 75, 43, 0.6);
-  transform: translateY(-1px);
-}
-
 /* Checkbox Styling */
 input[type="checkbox"] {
   appearance: none;

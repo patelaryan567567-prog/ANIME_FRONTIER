@@ -169,6 +169,113 @@ async function startServer() {
     }
   });
 
+  app.post('/api/support', async (req: Request, res: Response) => {
+    const body = req.body as { name?: unknown; email?: unknown; message?: unknown };
+    const name = typeof body?.name === 'string' ? body.name.trim().slice(0, 120) : '';
+    const email = typeof body?.email === 'string' ? body.email.trim().slice(0, 160) : '';
+    const message = typeof body?.message === 'string' ? body.message.trim().slice(0, 3000) : '';
+
+    if (!name || !email || !message) {
+      res.status(400).json({ error: 'Please fill out name, email, and message.' });
+      return;
+    }
+
+    const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+    const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
+    if (!botToken || !chatId || botToken.includes('YOUR_') || chatId.includes('YOUR_')) {
+      res.status(503).json({
+        error: 'Telegram bot is not configured. Add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in Settings > Secrets.',
+      });
+      return;
+    }
+
+    const text = [
+      '📩 New AnimeFrontier Support Message',
+      '',
+      `Name: ${name}`,
+      `Email: ${email}`,
+      '',
+      'Message:',
+      message,
+    ].join('\n');
+
+    try {
+      const tgRes = await fetch(`https://api.telegram.org/bot${encodeURIComponent(botToken)}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+
+      const tgData = (await tgRes.json().catch(() => ({}))) as { ok?: boolean; description?: string };
+      if (!tgRes.ok || !tgData.ok) {
+        console.error('[Support TG] Delivery failed:', tgRes.status, tgData.description);
+        res.status(502).json({
+          error: tgData.description || 'Telegram bot delivery failed. Please verify bot token and chat ID.',
+        });
+        return;
+      }
+
+      res.json({ ok: true });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Network error';
+      console.error('[Support TG] Error:', msg);
+      res.status(502).json({ error: 'Unable to reach Telegram right now. Please try again.' });
+    }
+  });
+
+  app.get('/api/trailer', async (req: Request, res: Response) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 150) : '';
+    if (!q) {
+      res.status(400).json({ error: 'Missing trailer search query.' });
+      return;
+    }
+
+    const ytKey = (process.env.YOUTUBE_API_KEY || process.env.YT_API_KEY || '').trim();
+    if (!ytKey || ytKey.includes('YOUR_') || ytKey === 'MY_YOUTUBE_API_KEY') {
+      res.status(503).json({
+        error: 'YouTube API key is not configured. Add YOUTUBE_API_KEY in Settings > Secrets.',
+      });
+      return;
+    }
+
+    try {
+      const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=6&q=${encodeURIComponent(q)}&key=${encodeURIComponent(ytKey)}`;
+      const ytRes = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      if (!ytRes.ok) {
+        res.status(ytRes.status).json({ error: `YouTube search failed (${ytRes.status}).` });
+        return;
+      }
+      const data = (await ytRes.json()) as {
+        items?: Array<{ id?: { videoId?: string }; snippet?: { title?: string } }>;
+      };
+      const items = data?.items || [];
+      const official =
+        items.find((item) => {
+          const t = (item?.snippet?.title || '').toLowerCase();
+          return t.includes('official') || t.includes('trailer') || t.includes('pv');
+        }) || items[0];
+
+      if (!official?.id?.videoId) {
+        res.status(404).json({ error: 'No trailer found.' });
+        return;
+      }
+
+      res.json({
+        videoId: official.id.videoId,
+        title: official.snippet?.title || q,
+        isOfficial: true,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Network error';
+      console.error('[YouTube Trailer] Error:', msg);
+      res.status(502).json({ error: 'Unable to search YouTube trailers right now.' });
+    }
+  });
+
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
